@@ -2,6 +2,7 @@ import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
 import { errorHandler } from './middlewares/errorHandler';
+import authRouter from './routes/auth.routes';
 import healthRouter from './routes/health.routes';
 
 /**
@@ -16,6 +17,7 @@ export function createApp(): Express {
   app.use(express.json());
 
   app.use('/api/health', healthRouter);
+  app.use('/api/auth', authRouter);
 
   // Centralized error handler must be registered after all routes.
   app.use(errorHandler);
