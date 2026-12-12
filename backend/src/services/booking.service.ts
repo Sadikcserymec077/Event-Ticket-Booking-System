@@ -6,6 +6,7 @@ import {
 import { decimalToNumber } from '../utils/money';
 import { assertValidUuid } from '../utils/uuid';
 import type { BookTicketsInput } from '../validators/booking.validator';
+import { toEventSummary, type EventSummary } from './event.service';
 
 export interface BookingResponse {
   id: string;
@@ -18,18 +19,8 @@ export interface BookingResponse {
   cancelledAt: string | null;
 }
 
-export interface BookingEventSummary {
-  id: string;
-  eventCode: string;
-  name: string;
-  venue: string;
-  category: string;
-  dateTime: string;
-  ticketPrice: number;
-}
-
 export interface BookingWithEventResponse extends BookingResponse {
-  event: BookingEventSummary;
+  event: EventSummary;
 }
 
 /**
@@ -50,22 +41,15 @@ export function toBookingResponse(booking: Booking): BookingResponse {
 }
 
 /**
- * Serializes a booking along with its nested event summary for user booking views.
+ * Serializes a booking alongside its nested `EventSummary` DTO so user booking
+ * views share consistent Decimal-to-number formatting with event endpoints.
  */
 export function toBookingWithEventResponse(
   booking: BookingWithEvent
 ): BookingWithEventResponse {
   return {
     ...toBookingResponse(booking),
-    event: {
-      id: booking.event.id,
-      eventCode: booking.event.eventCode,
-      name: booking.event.name,
-      venue: booking.event.venue,
-      category: booking.event.category,
-      dateTime: booking.event.dateTime.toISOString(),
-      ticketPrice: decimalToNumber(booking.event.ticketPrice),
-    },
+    event: toEventSummary(booking.event),
   };
 }
 

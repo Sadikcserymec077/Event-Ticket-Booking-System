@@ -13,7 +13,7 @@ import type {
   UpdateEventInput,
 } from '../validators/event.validator';
 
-export interface EventResponse {
+export interface EventSummary {
   id: string;
   eventCode: string;
   name: string;
@@ -21,17 +21,19 @@ export interface EventResponse {
   category: string;
   dateTime: string;
   ticketPrice: number;
+}
+
+export interface EventResponse extends EventSummary {
   seatsAvailable: number;
   createdAt: string;
   updatedAt: string;
 }
 
 /**
- * Maps a Prisma `Event` entity to an API-safe DTO.
- * Converts PostgreSQL `Decimal(10, 2)` `ticketPrice` to a JavaScript `number`
- * because Prisma Decimal serializes as a string by default in JSON responses.
+ * Projects a Prisma `Event` to its core summary fields and converts
+ * PostgreSQL `Decimal(10, 2)` `ticketPrice` to a JavaScript `number`.
  */
-export function toEventResponse(event: Event): EventResponse {
+export function toEventSummary(event: Event): EventSummary {
   return {
     id: event.id,
     eventCode: event.eventCode,
@@ -40,6 +42,15 @@ export function toEventResponse(event: Event): EventResponse {
     category: event.category,
     dateTime: event.dateTime.toISOString(),
     ticketPrice: decimalToNumber(event.ticketPrice),
+  };
+}
+
+/**
+ * Maps a Prisma `Event` entity to the full API event DTO.
+ */
+export function toEventResponse(event: Event): EventResponse {
+  return {
+    ...toEventSummary(event),
     seatsAvailable: event.seatsAvailable,
     createdAt: event.createdAt.toISOString(),
     updatedAt: event.updatedAt.toISOString(),

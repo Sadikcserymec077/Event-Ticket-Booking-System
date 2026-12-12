@@ -1,6 +1,7 @@
 import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
+import { env } from './config/env';
 import { errorHandler } from './middlewares/errorHandler';
 import authRouter from './routes/auth.routes';
 import bookingRouter from './routes/booking.routes';
@@ -14,8 +15,18 @@ import healthRouter from './routes/health.routes';
 export function createApp(): Express {
   const app = express();
 
+  const allowedOrigins = env.corsOrigin
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
   app.use(helmet());
-  app.use(cors());
+  app.use(
+    cors({
+      origin: allowedOrigins,
+      credentials: true,
+    })
+  );
   app.use(express.json());
 
   app.use('/api/health', healthRouter);
