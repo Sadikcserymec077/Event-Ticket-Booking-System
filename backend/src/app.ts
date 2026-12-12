@@ -17,7 +17,7 @@ export function createApp(): Express {
 
   const allowedOrigins = env.corsOrigin
     .split(',')
-    .map((origin) => origin.trim())
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
     .filter(Boolean);
 
   app.use(helmet());
