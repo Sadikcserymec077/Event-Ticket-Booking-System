@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { LoadingSpinner } from './ui/LoadingSpinner';
 
 interface ProtectedRouteProps {
   requireAdmin?: boolean;
@@ -19,13 +20,7 @@ export function ProtectedRoute({
   const { isAuthenticated, isAdmin, isLoading } = useAuth();
 
   if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <p className="text-sm font-medium text-slate-500">
-          Verifying session...
-        </p>
-      </div>
-    );
+    return <LoadingSpinner fullScreen message="Verifying session..." />;
   }
 
   if (!isAuthenticated) {

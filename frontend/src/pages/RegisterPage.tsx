@@ -1,7 +1,8 @@
-import { AlertCircle, Lock, Mail, Ticket, User as UserIcon } from 'lucide-react';
+import { Lock, Mail, Ticket, User as UserIcon } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { extractErrorMessage } from '../api/client';
+import { AlertBanner } from '../components/ui/AlertBanner';
 import { useAuth } from '../context/AuthContext';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -73,13 +74,7 @@ export function RegisterPage() {
         </div>
 
         {error && (
-          <div
-            role="alert"
-            className="mb-5 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-          >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{error}</span>
-          </div>
+          <AlertBanner variant="error" message={error} className="mb-5" />
         )}
 
         <form onSubmit={handleSubmit} noValidate className="space-y-4">

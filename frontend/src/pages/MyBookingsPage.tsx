@@ -1,16 +1,12 @@
-import {
-  AlertCircle,
-  Calendar,
-  CheckCircle2,
-  MapPin,
-  Ticket,
-  TicketX,
-  XCircle,
-} from 'lucide-react';
+import { Calendar, MapPin, Ticket, TicketX, XCircle } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { bookingsApi } from '../api/bookings.api';
 import { extractErrorMessage } from '../api/client';
+import { AlertBanner } from '../components/ui/AlertBanner';
+import { EmptyState } from '../components/ui/EmptyState';
+import { LoadingSpinner } from '../components/ui/LoadingSpinner';
+import { Modal } from '../components/ui/Modal';
 import type { BookingWithEvent } from '../types';
 import {
   formatCurrency,
@@ -117,60 +113,32 @@ export function MyBookingsPage() {
       </div>
 
       {confirmationMessage && (
-        <div
-          role="status"
-          className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800"
-        >
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-            <span>{confirmationMessage}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setConfirmationMessage(null)}
-            className="text-xs font-semibold text-emerald-700 hover:underline"
-          >
-            Dismiss
-          </button>
-        </div>
+        <AlertBanner
+          variant="success"
+          message={confirmationMessage}
+          onDismiss={() => setConfirmationMessage(null)}
+        />
       )}
 
-      {error && (
-        <div
-          role="alert"
-          className="flex items-center gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-        >
-          <AlertCircle className="h-4 w-4 shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
+      {error && <AlertBanner variant="error" message={error} />}
 
       {isLoading ? (
-        <div
-          role="status"
-          className="rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-sm"
-        >
-          <p className="text-sm font-medium text-slate-500">
-            Loading bookings...
-          </p>
-        </div>
+        <LoadingSpinner message="Loading bookings..." />
       ) : bookings.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
-          <TicketX className="mb-3 h-10 w-10 text-slate-400" />
-          <h2 className="text-base font-semibold text-slate-900">
-            No bookings yet
-          </h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Explore upcoming events and reserve your seats in seconds.
-          </p>
-          <Link
-            to="/"
-            className="mt-4 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
-          >
-            <Ticket className="h-4 w-4" />
-            <span>Browse Events</span>
-          </Link>
-        </div>
+        <EmptyState
+          icon={<TicketX className="h-10 w-10" />}
+          title="No bookings yet"
+          description="Explore upcoming events and reserve your seats in seconds."
+          action={
+            <Link
+              to="/"
+              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+            >
+              <Ticket className="h-4 w-4" />
+              <span>Browse Events</span>
+            </Link>
+          }
+        />
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {bookings.map((booking) => {
@@ -242,7 +210,7 @@ export function MyBookingsPage() {
                     <button
                       type="button"
                       onClick={() => setBookingToCancel(booking)}
-                      className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-100"
+                      className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 focus:outline-none focus:ring-2 focus:ring-rose-500/30"
                     >
                       <XCircle className="h-4 w-4" />
                       <span>Cancel Booking</span>
@@ -256,49 +224,44 @@ export function MyBookingsPage() {
       )}
 
       {bookingToCancel && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="cancel-booking-title"
-            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"
-          >
-            <h2
-              id="cancel-booking-title"
-              className="text-lg font-bold text-slate-900"
-            >
-              Cancel this booking?
-            </h2>
-            <p className="mt-2 text-sm text-slate-600">
-              Are you sure you want to cancel your{' '}
-              <span className="font-semibold">
-                {bookingToCancel.tickets}{' '}
-                {bookingToCancel.tickets === 1 ? 'ticket' : 'tickets'}
-              </span>{' '}
-              for <span className="font-semibold">{bookingToCancel.event.name}</span>?
-              Your seats will be returned to availability.
-            </p>
+        <Modal
+          title="Cancel this booking?"
+          onClose={() => {
+            if (!isCancelling) {
+              setBookingToCancel(null);
+            }
+          }}
+        >
+          <p className="text-sm text-slate-600">
+            Are you sure you want to cancel your{' '}
+            <span className="font-semibold">
+              {bookingToCancel.tickets}{' '}
+              {bookingToCancel.tickets === 1 ? 'ticket' : 'tickets'}
+            </span>{' '}
+            for{' '}
+            <span className="font-semibold">{bookingToCancel.event.name}</span>?
+            Your seats will be returned to availability.
+          </p>
 
-            <div className="mt-6 flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setBookingToCancel(null)}
-                disabled={isCancelling}
-                className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-              >
-                Keep Booking
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmCancel}
-                disabled={isCancelling}
-                className="flex-1 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-700 disabled:opacity-60"
-              >
-                {isCancelling ? 'Cancelling...' : 'Confirm Cancellation'}
-              </button>
-            </div>
+          <div className="mt-6 flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setBookingToCancel(null)}
+              disabled={isCancelling}
+              className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300"
+            >
+              Keep Booking
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirmCancel}
+              disabled={isCancelling}
+              className="flex-1 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-500/30 disabled:opacity-60"
+            >
+              {isCancelling ? 'Cancelling...' : 'Confirm Cancellation'}
+            </button>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

@@ -1,10 +1,13 @@
-import { AlertCircle, CalendarX2, CheckCircle2 } from 'lucide-react';
+import { CalendarX2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { extractErrorMessage } from '../api/client';
 import { eventsApi } from '../api/events.api';
 import { BookTicketModal } from '../components/BookTicketModal';
 import { EventCard } from '../components/EventCard';
 import { EventFilters } from '../components/EventFilters';
+import { AlertBanner } from '../components/ui/AlertBanner';
+import { EmptyState } from '../components/ui/EmptyState';
+import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import type { Booking, Event, EventSearchParams } from '../types';
 import { formatCurrency } from '../utils/format';
 
@@ -95,57 +98,31 @@ export function EventsDashboardPage() {
       />
 
       {bookingConfirmation && (
-        <div
-          role="status"
-          className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800"
-        >
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-            <span>{bookingConfirmation}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setBookingConfirmation(null)}
-            className="text-xs font-semibold text-emerald-700 hover:underline"
-          >
-            Dismiss
-          </button>
-        </div>
+        <AlertBanner
+          variant="success"
+          message={bookingConfirmation}
+          onDismiss={() => setBookingConfirmation(null)}
+        />
       )}
 
-      {error && (
-        <div
-          role="alert"
-          className="flex items-center gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-        >
-          <AlertCircle className="h-4 w-4 shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
+      {error && <AlertBanner variant="error" message={error} />}
 
       {isLoading ? (
-        <div
-          role="status"
-          className="rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-sm"
-        >
-          <p className="text-sm font-medium text-slate-500">
-            Loading events...
-          </p>
-        </div>
+        <LoadingSpinner message="Loading events..." />
       ) : events.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
-          <CalendarX2 className="mb-3 h-10 w-10 text-slate-400" />
-          <h2 className="text-base font-semibold text-slate-900">
-            {activeFilters
+        <EmptyState
+          icon={<CalendarX2 className="h-10 w-10" />}
+          title={
+            activeFilters
               ? 'No events found matching your filters'
-              : 'No upcoming events available'}
-          </h2>
-          <p className="mt-1 text-sm text-slate-500">
-            {activeFilters
+              : 'No upcoming events available'
+          }
+          description={
+            activeFilters
               ? 'Try adjusting or resetting your search criteria.'
-              : 'Check back soon for newly scheduled events.'}
-          </p>
-        </div>
+              : 'Check back soon for newly scheduled events.'
+          }
+        />
       ) : (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {events.map((event) => (
