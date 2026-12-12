@@ -37,7 +37,27 @@ function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
+function buildAuthResponse(user: User): AuthResponse {
+  const token = signAuthToken({
+    sub: user.id,
+    email: user.email,
+    role: user.role,
+  });
+
+  return {
+    token,
+    user: toPublicUser(user),
+  };
+}
+
+/**
+ * Business logic for user registration, credential verification, and profile lookup.
+ */
 export const authService = {
+  /**
+   * Registers a standard `USER` account with a bcrypt-hashed password and
+   * normalized lowercase email, rejecting duplicates with HTTP 409.
+   */
   async register(input: RegisterInput): Promise<AuthResponse> {
     // Re-normalize defensively in case the service is invoked outside HTTP validators.
     const email = normalizeEmail(input.email);
@@ -60,16 +80,7 @@ export const authService = {
         role: 'USER',
       });
 
-      const token = signAuthToken({
-        sub: user.id,
-        email: user.email,
-        role: user.role,
-      });
-
-      return {
-        token,
-        user: toPublicUser(user),
-      };
+      return buildAuthResponse(user);
     } catch (error) {
       // Handle race conditions where two concurrent registrations pass findByEmail.
       if (
@@ -84,12 +95,14 @@ export const authService = {
     }
   },
 
+  /**
+   * Verifies credentials against stored bcrypt hashes using a generic 401
+   * failure message so attackers cannot enumerate registered emails.
+   */
   async login(input: LoginInput): Promise<AuthResponse> {
     const email = normalizeEmail(input.email);
     const user = await userRepository.findByEmail(email);
 
-    // Return the exact same generic 401 message for unknown emails and wrong
-    // passwords to prevent account-enumeration attacks.
     if (!user) {
       throw new AppError(INVALID_CREDENTIALS_MESSAGE, 401, {
         code: 'INVALID_CREDENTIALS',
@@ -104,18 +117,13 @@ export const authService = {
       });
     }
 
-    const token = signAuthToken({
-      sub: user.id,
-      email: user.email,
-      role: user.role,
-    });
-
-    return {
-      token,
-      user: toPublicUser(user),
-    };
+    return buildAuthResponse(user);
   },
 
+  /**
+   * Fetches the authenticated user's current profile, returning HTTP 401 if the
+   * account no longer exists.
+   */
   async getCurrentUser(userId: string): Promise<PublicUser> {
     const user = await userRepository.findById(userId);
 
