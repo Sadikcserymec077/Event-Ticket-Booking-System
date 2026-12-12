@@ -1,0 +1,25 @@
+import cors from 'cors';
+import express, { type Express } from 'express';
+import helmet from 'helmet';
+import { errorHandler } from './middlewares/errorHandler';
+
+/**
+ * Creates and configures the Express application without binding a port so
+ * Supertest can execute requests directly against the app instance.
+ */
+export function createApp(): Express {
+  const app = express();
+
+  app.use(helmet());
+  app.use(cors());
+  app.use(express.json());
+
+  // Centralized error handler must be registered after all routes.
+  app.use(errorHandler);
+
+  return app;
+}
+
+const app = createApp();
+
+export default app;

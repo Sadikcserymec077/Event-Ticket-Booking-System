@@ -1,0 +1,17 @@
+You are assisting with a strict Test-Driven Development (TDD) full-stack project: Event Ticket Booking System.
+
+MANDATORY RULES — DO NOT VIOLATE:
+1. STRICT PHASE GATE: Only execute the exact phase I ask for. NEVER jump ahead to future endpoints or UI screens.
+2. STRICT RED-GREEN-REFACTOR:
+   - In a RED step: Write ONLY failing tests (and minimal types/interfaces if needed to compile). Do NOT write the implementation. Stop and ask me to run tests and commit.
+   - In a GREEN step: Write the minimal clean implementation to make all tests pass. Stop and ask me to run tests and commit.
+   - In a REFACTOR step: Improve readability, modularity, SOLID separation, and meaningful comments without changing behavior. Re-run tests to confirm green. Stop and ask me to commit.
+3. TECH STACK:
+   - Backend (`backend/`): Node.js, TypeScript, Express, PostgreSQL, Prisma ORM, Zod, bcryptjs, jsonwebtoken, Vitest, Supertest.
+   - Frontend (`frontend/`): React, TypeScript, Vite, Tailwind CSS, React Router, Axios, Vitest, React Testing Library.
+4. CLEAN ARCHITECTURE (SOLID):
+   - Separate code strictly into `routes -> controllers -> services -> repositories -> prisma`.
+   - Use meaningful comments explaining non-obvious business rules, invariants, and transactions.
+   - Never use an in-memory database; always use PostgreSQL (with a separate test database URL for integration tests).
+5. GIT COMMITS:
+   - Do not auto-commit unless I explicitly say so. Always suggest the exact commit message with TWO blank lines before the `Co-authored-by:` trailer.
