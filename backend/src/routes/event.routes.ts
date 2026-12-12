@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { bookingController } from '../controllers/booking.controller';
 import { eventController } from '../controllers/event.controller';
 import { authenticate } from '../middlewares/auth.middleware';
 import { authorize } from '../middlewares/authorize.middleware';
@@ -6,6 +7,7 @@ import {
   validateBody,
   validateQuery,
 } from '../middlewares/validate.middleware';
+import { bookTicketsSchema } from '../validators/booking.validator';
 import {
   createEventSchema,
   searchEventsQuerySchema,
@@ -22,6 +24,14 @@ eventRouter.get(
   authenticate,
   validateQuery(searchEventsQuerySchema),
   eventController.searchEvents
+);
+
+// Authenticated user booking route on a specific event.
+eventRouter.post(
+  '/:id/book',
+  authenticate,
+  validateBody(bookTicketsSchema),
+  bookingController.bookEvent
 );
 
 // Admin-only Event CRUD routes; every mutating endpoint requires valid JWT + ADMIN role.
