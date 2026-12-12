@@ -3,6 +3,7 @@ import express, { type Express } from 'express';
 import helmet from 'helmet';
 import { errorHandler } from './middlewares/errorHandler';
 import authRouter from './routes/auth.routes';
+import eventRouter from './routes/event.routes';
 import healthRouter from './routes/health.routes';
 
 /**
@@ -18,6 +19,7 @@ export function createApp(): Express {
 
   app.use('/api/health', healthRouter);
   app.use('/api/auth', authRouter);
+  app.use('/api/events', eventRouter);
 
   // Centralized error handler must be registered after all routes.
   app.use(errorHandler);
