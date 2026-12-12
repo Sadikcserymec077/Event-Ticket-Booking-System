@@ -4,6 +4,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     globals: false,
+    fileParallelism: false,
     include: ['tests/**/*.test.ts'],
     clearMocks: true,
     coverage: {
