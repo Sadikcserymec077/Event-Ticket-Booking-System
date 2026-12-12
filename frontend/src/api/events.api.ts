@@ -1,7 +1,9 @@
 import type {
   Booking,
+  CreateEventRequest,
   Event,
   EventSearchParams,
+  UpdateEventRequest,
 } from '../types';
 import { apiClient } from './client';
 
@@ -64,5 +66,33 @@ export const eventsApi = {
       { tickets }
     );
     return response.data.booking;
+  },
+
+  async createEvent(payload: CreateEventRequest): Promise<Event> {
+    const response = await apiClient.post<{ event: Event }>('/events', payload);
+    return response.data.event;
+  },
+
+  async updateEvent(id: string, payload: UpdateEventRequest): Promise<Event> {
+    const response = await apiClient.put<{ event: Event }>(
+      `/events/${id}`,
+      payload
+    );
+    return response.data.event;
+  },
+
+  async addEventSeats(id: string, seats: number): Promise<Event> {
+    const response = await apiClient.post<{ event: Event }>(
+      `/events/${id}/add-seats`,
+      { seats }
+    );
+    return response.data.event;
+  },
+
+  async deleteEvent(id: string): Promise<{ message: string }> {
+    const response = await apiClient.delete<{ message: string }>(
+      `/events/${id}`
+    );
+    return response.data;
   },
 };
