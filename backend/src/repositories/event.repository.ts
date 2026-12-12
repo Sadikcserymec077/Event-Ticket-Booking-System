@@ -120,6 +120,19 @@ export const eventRepository = {
     });
   },
 
+  /**
+   * Atomically increments `seatsAvailable` by `seats` in PostgreSQL so
+   * concurrent bookings and admin restocks never lose seat updates.
+   */
+  async addSeats(id: string, seats: number): Promise<Event> {
+    return prisma.event.update({
+      where: { id },
+      data: {
+        seatsAvailable: { increment: seats },
+      },
+    });
+  },
+
   /** Deletes an existing event record by UUID. */
   async deleteEvent(id: string): Promise<Event> {
     return prisma.event.delete({

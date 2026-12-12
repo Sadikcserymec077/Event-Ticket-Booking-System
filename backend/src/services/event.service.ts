@@ -7,6 +7,7 @@ import { AppError } from '../utils/AppError';
 import { decimalToNumber } from '../utils/money';
 import { assertValidUuid } from '../utils/uuid';
 import type {
+  AddSeatsInput,
   CreateEventInput,
   SearchEventsQuery,
   UpdateEventInput,
@@ -154,6 +155,36 @@ export const eventService = {
       ) {
         throw new AppError('Event code already exists', 409, {
           code: 'EVENT_CODE_EXISTS',
+        });
+      }
+      throw error;
+    }
+  },
+
+  /**
+   * Atomically adds seats to an existing event by UUID, returning HTTP 404 if
+   * the event does not exist.
+   */
+  async addSeats(id: string, input: AddSeatsInput): Promise<EventResponse> {
+    assertValidUuid(id, 'event');
+
+    const existingEvent = await eventRepository.findById(id);
+    if (!existingEvent) {
+      throw new AppError('Event not found', 404, {
+        code: 'EVENT_NOT_FOUND',
+      });
+    }
+
+    try {
+      const updated = await eventRepository.addSeats(id, input.seats);
+      return toEventResponse(updated);
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2025'
+      ) {
+        throw new AppError('Event not found', 404, {
+          code: 'EVENT_NOT_FOUND',
         });
       }
       throw error;

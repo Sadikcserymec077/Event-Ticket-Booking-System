@@ -149,6 +149,21 @@ export const searchEventsQuerySchema = z
     }
   });
 
+/**
+ * Validates admin seat-restocking payloads. Requires `seats` to be a strict
+ * JavaScript whole integer >= 1 (no string coercion, zero, negatives, or floats).
+ */
+export const addSeatsSchema = z.object({
+  seats: z
+    .number({
+      required_error: 'Number of seats is required',
+      invalid_type_error: 'Seats must be a number',
+    })
+    .int('Seats must be a whole integer')
+    .min(1, 'Must add at least 1 seat'),
+});
+
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
 export type SearchEventsQuery = z.infer<typeof searchEventsQuerySchema>;
+export type AddSeatsInput = z.infer<typeof addSeatsSchema>;

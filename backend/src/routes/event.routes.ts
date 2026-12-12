@@ -9,6 +9,7 @@ import {
 } from '../middlewares/validate.middleware';
 import { bookTicketsSchema } from '../validators/booking.validator';
 import {
+  addSeatsSchema,
   createEventSchema,
   searchEventsQuerySchema,
   updateEventSchema,
@@ -49,6 +50,14 @@ eventRouter.put(
   authorize('ADMIN'),
   validateBody(updateEventSchema),
   eventController.updateEvent
+);
+
+eventRouter.post(
+  '/:id/add-seats',
+  authenticate,
+  authorize('ADMIN'),
+  validateBody(addSeatsSchema),
+  eventController.addSeats
 );
 
 eventRouter.delete(

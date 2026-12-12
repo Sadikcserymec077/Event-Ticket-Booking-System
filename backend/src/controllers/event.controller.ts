@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import { eventService } from '../services/event.service';
 import { asyncHandler } from '../utils/asyncHandler';
 import type {
+  AddSeatsInput,
   CreateEventInput,
   SearchEventsQuery,
   UpdateEventInput,
@@ -35,6 +36,14 @@ export const eventController = {
     const event = await eventService.updateEvent(
       req.params.id,
       req.body as UpdateEventInput
+    );
+    res.status(200).json({ event });
+  }),
+
+  addSeats: asyncHandler(async (req: Request, res: Response): Promise<void> => {
+    const event = await eventService.addSeats(
+      req.params.id,
+      req.body as AddSeatsInput
     );
     res.status(200).json({ event });
   }),
