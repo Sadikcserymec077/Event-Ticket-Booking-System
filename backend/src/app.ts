@@ -2,6 +2,7 @@ import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
 import { errorHandler } from './middlewares/errorHandler';
+import healthRouter from './routes/health.routes';
 
 /**
  * Creates and configures the Express application without binding a port so
@@ -13,6 +14,8 @@ export function createApp(): Express {
   app.use(helmet());
   app.use(cors());
   app.use(express.json());
+
+  app.use('/api/health', healthRouter);
 
   // Centralized error handler must be registered after all routes.
   app.use(errorHandler);
