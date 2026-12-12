@@ -10,6 +10,11 @@ import {
 
 const eventRouter = Router();
 
+// Authenticated read routes; register static `/search` before parameterized `/:id` routes
+// so Express never mistakes "search" for an event UUID parameter.
+eventRouter.get('/', authenticate, eventController.listUpcomingEvents);
+eventRouter.get('/search', authenticate, eventController.searchEvents);
+
 // Admin-only Event CRUD routes; every mutating endpoint requires valid JWT + ADMIN role.
 eventRouter.post(
   '/',

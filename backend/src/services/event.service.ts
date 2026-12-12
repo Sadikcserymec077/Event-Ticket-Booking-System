@@ -7,6 +7,7 @@ import {
 import { AppError } from '../utils/AppError';
 import type {
   CreateEventInput,
+  SearchEventsQuery,
   UpdateEventInput,
 } from '../validators/event.validator';
 
@@ -62,6 +63,24 @@ function assertValidUuid(id: string): void {
  * invariants and clean error mapping.
  */
 export const eventService = {
+  /**
+   * Returns all upcoming events ordered chronologically (`dateTime` ascending)
+   * with `Decimal` prices serialized as JavaScript numbers.
+   */
+  async listUpcomingEvents(): Promise<EventResponse[]> {
+    const events = await eventRepository.findUpcomingEvents(new Date());
+    return events.map(toEventResponse);
+  },
+
+  /**
+   * Searches events matching optional multi-filter criteria and maps all
+   * results through `toEventResponse`.
+   */
+  async searchEvents(filters: SearchEventsQuery): Promise<EventResponse[]> {
+    const events = await eventRepository.searchEvents(filters);
+    return events.map(toEventResponse);
+  },
+
   /**
    * Creates a new event after verifying `eventCode` uniqueness across
    * normalized case/whitespace variants.

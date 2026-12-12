@@ -1,5 +1,6 @@
-import type { Event } from '@prisma/client';
+import type { Event, Prisma } from '@prisma/client';
 import { prisma } from '../config/prisma';
+import type { SearchEventsQuery } from '../validators/event.validator';
 
 export interface CreateEventData {
   eventCode: string;
@@ -42,6 +43,62 @@ export const eventRepository = {
           equals: eventCode.trim(),
           mode: 'insensitive',
         },
+      },
+    });
+  },
+
+  /**
+   * Lists all upcoming events (`dateTime > now`) ordered chronologically
+   * ascending so the soonest events appear first.
+   */
+  async findUpcomingEvents(now: Date): Promise<Event[]> {
+    return prisma.event.findMany({
+      where: {
+        dateTime: { gt: now },
+      },
+      orderBy: {
+        dateTime: 'asc',
+      },
+    });
+  },
+
+  /**
+   * Executes a multi-filter search across event attributes with inclusive
+   * date (`startDate`/`endDate`) and price (`minPrice`/`maxPrice`) boundaries.
+   */
+  async searchEvents(filters: SearchEventsQuery): Promise<Event[]> {
+    const where: Prisma.EventWhereInput = {};
+
+    if (filters.name !== undefined) {
+      where.name = { contains: filters.name, mode: 'insensitive' };
+    }
+
+    if (filters.venue !== undefined) {
+      where.venue = { contains: filters.venue, mode: 'insensitive' };
+    }
+
+    if (filters.category !== undefined) {
+      where.category = { equals: filters.category, mode: 'insensitive' };
+    }
+
+    if (filters.startDate !== undefined || filters.endDate !== undefined) {
+      where.dateTime = {
+        ...(filters.startDate !== undefined ? { gte: filters.startDate } : {}),
+        ...(filters.endDate !== undefined ? { lte: filters.endDate } : {}),
+      };
+    }
+
+    if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {
+      where.ticketPrice = {
+        ...(filters.minPrice !== undefined ? { gte: filters.minPrice } : {}),
+        ...(filters.maxPrice !== undefined ? { lte: filters.maxPrice } : {}),
+      };
+    }
+
+    return prisma.event.findMany({
+      where,
+      orderBy: {
+        dateTime: 'asc',
       },
     });
   },

@@ -56,5 +56,99 @@ export const createEventSchema = z.object({
 
 export const updateEventSchema = createEventSchema.partial();
 
+/**
+ * Treats omitted or blank query string values as `undefined` so optional search
+ * filters passed as empty strings do not trigger false numeric/date failures.
+ */
+function emptyToUndefined(value: unknown): unknown {
+  if (typeof value === 'string' && value.trim() === '') {
+    return undefined;
+  }
+  return value;
+}
+
+const optionalTrimmedString = z.preprocess(
+  emptyToUndefined,
+  z.string().trim().min(1).optional()
+);
+
+const optionalQueryDate = z.preprocess(
+  emptyToUndefined,
+  z
+    .string()
+    .trim()
+    .refine((value) => !Number.isNaN(Date.parse(value)), {
+      message: 'Invalid date format',
+    })
+    .transform((value) => new Date(value))
+    .optional()
+);
+
+const optionalNonNegativeNumber = z.preprocess(
+  emptyToUndefined,
+  z
+    .union([z.number(), z.string().trim()])
+    .transform((value, ctx) => {
+      const parsed = typeof value === 'number' ? value : Number(value);
+      if (!Number.isFinite(parsed)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Price must be a valid finite number',
+        });
+        return z.NEVER;
+      }
+      if (parsed < 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Price cannot be negative',
+        });
+        return z.NEVER;
+      }
+      return parsed;
+    })
+    .optional()
+);
+
+/**
+ * Validates optional `GET /api/events/search` query parameters and enforces
+ * consistent numeric/date bounds (`minPrice <= maxPrice`, `startDate <= endDate`).
+ */
+export const searchEventsQuerySchema = z
+  .object({
+    name: optionalTrimmedString,
+    venue: optionalTrimmedString,
+    category: optionalTrimmedString,
+    startDate: optionalQueryDate,
+    endDate: optionalQueryDate,
+    minPrice: optionalNonNegativeNumber,
+    maxPrice: optionalNonNegativeNumber,
+  })
+  .superRefine((query, ctx) => {
+    if (
+      query.minPrice !== undefined &&
+      query.maxPrice !== undefined &&
+      query.minPrice > query.maxPrice
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['minPrice'],
+        message: 'minPrice cannot exceed maxPrice',
+      });
+    }
+
+    if (
+      query.startDate !== undefined &&
+      query.endDate !== undefined &&
+      query.startDate > query.endDate
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['startDate'],
+        message: 'startDate cannot be later than endDate',
+      });
+    }
+  });
+
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
+export type SearchEventsQuery = z.infer<typeof searchEventsQuerySchema>;
