@@ -15,6 +15,44 @@ export interface CreateEventData {
 export type UpdateEventData = Partial<CreateEventData>;
 
 /**
+ * Builds a Prisma `EventWhereInput` filter from validated search query
+ * parameters, supporting case-insensitive text matching and inclusive bounds.
+ */
+export function buildEventSearchWhere(
+  filters: SearchEventsQuery
+): Prisma.EventWhereInput {
+  const where: Prisma.EventWhereInput = {};
+
+  if (filters.name !== undefined) {
+    where.name = { contains: filters.name, mode: 'insensitive' };
+  }
+
+  if (filters.venue !== undefined) {
+    where.venue = { contains: filters.venue, mode: 'insensitive' };
+  }
+
+  if (filters.category !== undefined) {
+    where.category = { equals: filters.category, mode: 'insensitive' };
+  }
+
+  if (filters.startDate !== undefined || filters.endDate !== undefined) {
+    where.dateTime = {
+      ...(filters.startDate !== undefined ? { gte: filters.startDate } : {}),
+      ...(filters.endDate !== undefined ? { lte: filters.endDate } : {}),
+    };
+  }
+
+  if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {
+    where.ticketPrice = {
+      ...(filters.minPrice !== undefined ? { gte: filters.minPrice } : {}),
+      ...(filters.maxPrice !== undefined ? { lte: filters.maxPrice } : {}),
+    };
+  }
+
+  return where;
+}
+
+/**
  * Data access layer for `Event` persistence backed by PostgreSQL via Prisma.
  */
 export const eventRepository = {
@@ -63,40 +101,11 @@ export const eventRepository = {
   },
 
   /**
-   * Executes a multi-filter search across event attributes with inclusive
-   * date (`startDate`/`endDate`) and price (`minPrice`/`maxPrice`) boundaries.
+   * Executes a multi-filter search across event attributes ordered chronologically.
    */
   async searchEvents(filters: SearchEventsQuery): Promise<Event[]> {
-    const where: Prisma.EventWhereInput = {};
-
-    if (filters.name !== undefined) {
-      where.name = { contains: filters.name, mode: 'insensitive' };
-    }
-
-    if (filters.venue !== undefined) {
-      where.venue = { contains: filters.venue, mode: 'insensitive' };
-    }
-
-    if (filters.category !== undefined) {
-      where.category = { equals: filters.category, mode: 'insensitive' };
-    }
-
-    if (filters.startDate !== undefined || filters.endDate !== undefined) {
-      where.dateTime = {
-        ...(filters.startDate !== undefined ? { gte: filters.startDate } : {}),
-        ...(filters.endDate !== undefined ? { lte: filters.endDate } : {}),
-      };
-    }
-
-    if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {
-      where.ticketPrice = {
-        ...(filters.minPrice !== undefined ? { gte: filters.minPrice } : {}),
-        ...(filters.maxPrice !== undefined ? { lte: filters.maxPrice } : {}),
-      };
-    }
-
     return prisma.event.findMany({
-      where,
+      where: buildEventSearchWhere(filters),
       orderBy: {
         dateTime: 'asc',
       },

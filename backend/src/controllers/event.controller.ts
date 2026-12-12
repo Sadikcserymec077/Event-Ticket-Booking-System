@@ -1,10 +1,10 @@
 import type { Request, Response } from 'express';
 import { eventService } from '../services/event.service';
 import { asyncHandler } from '../utils/asyncHandler';
-import {
-  searchEventsQuerySchema,
-  type CreateEventInput,
-  type UpdateEventInput,
+import type {
+  CreateEventInput,
+  SearchEventsQuery,
+  UpdateEventInput,
 } from '../validators/event.validator';
 
 /**
@@ -20,7 +20,7 @@ export const eventController = {
 
   searchEvents: asyncHandler(
     async (req: Request, res: Response): Promise<void> => {
-      const filters = searchEventsQuerySchema.parse(req.query);
+      const filters = req.validatedQuery as SearchEventsQuery;
       const events = await eventService.searchEvents(filters);
       res.status(200).json({ events });
     }
