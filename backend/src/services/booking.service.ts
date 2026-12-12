@@ -1,10 +1,8 @@
 import type { Booking, BookingStatus } from '@prisma/client';
-import { z } from 'zod';
 import { bookingRepository } from '../repositories/booking.repository';
-import { AppError } from '../utils/AppError';
+import { decimalToNumber } from '../utils/money';
+import { assertValidUuid } from '../utils/uuid';
 import type { BookTicketsInput } from '../validators/booking.validator';
-
-const uuidSchema = z.string().uuid();
 
 export interface BookingResponse {
   id: string;
@@ -27,7 +25,7 @@ export function toBookingResponse(booking: Booking): BookingResponse {
     userId: booking.userId,
     eventId: booking.eventId,
     tickets: booking.tickets,
-    totalPrice: Number(booking.totalPrice),
+    totalPrice: decimalToNumber(booking.totalPrice),
     status: booking.status,
     bookedAt: booking.bookedAt.toISOString(),
     cancelledAt: booking.cancelledAt ? booking.cancelledAt.toISOString() : null,
@@ -39,16 +37,16 @@ export function toBookingResponse(booking: Booking): BookingResponse {
  * seat reservation.
  */
 export const bookingService = {
+  /**
+   * Reserves `input.tickets` seats for an upcoming event on behalf of `userId`
+   * and returns the serialized booking with its locked-in total price.
+   */
   async bookEvent(
     userId: string,
     eventId: string,
     input: BookTicketsInput
   ): Promise<BookingResponse> {
-    if (!uuidSchema.safeParse(eventId).success) {
-      throw new AppError('Invalid event ID format', 400, {
-        code: 'INVALID_EVENT_ID',
-      });
-    }
+    assertValidUuid(eventId, 'event');
 
     const booking = await bookingRepository.createBookingTransactional({
       userId,

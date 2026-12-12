@@ -1,17 +1,16 @@
 import { Prisma, type Event } from '@prisma/client';
-import { z } from 'zod';
 import {
   eventRepository,
   type UpdateEventData,
 } from '../repositories/event.repository';
 import { AppError } from '../utils/AppError';
+import { decimalToNumber } from '../utils/money';
+import { assertValidUuid } from '../utils/uuid';
 import type {
   CreateEventInput,
   SearchEventsQuery,
   UpdateEventInput,
 } from '../validators/event.validator';
-
-const uuidSchema = z.string().uuid();
 
 export interface EventResponse {
   id: string;
@@ -39,7 +38,7 @@ export function toEventResponse(event: Event): EventResponse {
     venue: event.venue,
     category: event.category,
     dateTime: event.dateTime.toISOString(),
-    ticketPrice: Number(event.ticketPrice),
+    ticketPrice: decimalToNumber(event.ticketPrice),
     seatsAvailable: event.seatsAvailable,
     createdAt: event.createdAt.toISOString(),
     updatedAt: event.updatedAt.toISOString(),
@@ -48,14 +47,6 @@ export function toEventResponse(event: Event): EventResponse {
 
 function normalizeEventCode(eventCode: string): string {
   return eventCode.trim().toUpperCase();
-}
-
-function assertValidUuid(id: string): void {
-  if (!uuidSchema.safeParse(id).success) {
-    throw new AppError('Invalid event ID format', 400, {
-      code: 'INVALID_EVENT_ID',
-    });
-  }
 }
 
 /**
@@ -127,7 +118,7 @@ export const eventService = {
     id: string,
     input: UpdateEventInput
   ): Promise<EventResponse> {
-    assertValidUuid(id);
+    assertValidUuid(id, 'event');
 
     const existingEvent = await eventRepository.findById(id);
     if (!existingEvent) {
@@ -174,7 +165,7 @@ export const eventService = {
    * if historical booking records reference it.
    */
   async deleteEvent(id: string): Promise<{ message: string }> {
-    assertValidUuid(id);
+    assertValidUuid(id, 'event');
 
     const existingEvent = await eventRepository.findById(id);
     if (!existingEvent) {
